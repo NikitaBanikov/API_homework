@@ -1,4 +1,3 @@
-// tests/api.spec.js
 import { test, expect } from '@playwright/test';
 import { TodoAPI } from '../client.js';
 import { TodoBuilder } from '../builders/todo-builder.js';
@@ -398,7 +397,7 @@ test.describe('DELETE запросы', () => {
   });
 });
 
-// Тесты валидации
+// Валидация
 test.describe('Тесты валидации', () => {
   
   test('отклонение слишком длинного заголовка @POST', async () => {
