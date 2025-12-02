@@ -1,9 +1,8 @@
-// tests/api.spec.js
 import { test, expect } from '@playwright/test';
-import { TodoAPI } from '../client.js';
+import { TodosController } from '../controllers/todos-controller.js';
 import { TodoBuilder } from '../builders/todo-builder.js';
 
-let todoAPI;
+let todosController;
 let challengerToken;
 
 test.beforeAll(async ({ request }) => {
@@ -14,14 +13,14 @@ test.beforeAll(async ({ request }) => {
 });
 
 test.beforeEach(async ({ request }) => {
-  todoAPI = new TodoAPI(request, 'https://apichallenges.herokuapp.com', challengerToken);
+  todosController = new TodosController(request, 'https://apichallenges.herokuapp.com', challengerToken);
 });
 
 // GET запросы
-test.describe('GET запросы', () => {
+test.describe('GET запросы @API', () => {
   
   test('получение всех задач @GET', async () => {
-    const response = await todoAPI.getAll();
+    const response = await todosController.getAll();
     expect(response.status()).toBe(200);
     
     const data = await response.json();
@@ -37,10 +36,10 @@ test.describe('GET запросы', () => {
 
   test('поиск задачи по идентификатору @GET', async () => {
     const testTodo = new TodoBuilder().withTitle('Поиск по ID тест').build();
-    const createResponse = await todoAPI.create(testTodo);
+    const createResponse = await todosController.create(testTodo);
     const createdTodo = await createResponse.json();
 
-    const response = await todoAPI.getById(createdTodo.id);
+    const response = await todosController.getById(createdTodo.id);
     expect(response.status()).toBe(200);
     
     const foundData = await response.json();
@@ -53,12 +52,12 @@ test.describe('GET запросы', () => {
   });
 
   test('обработка несуществующей задачи @GET', async () => {
-    const response = await todoAPI.getById(999999);
+    const response = await todosController.getById(999999);
     expect(response.status()).toBe(404);
   });
 
   test('фильтрация выполненных задач @GET', async () => {
-    const response = await todoAPI.getFiltered('true');
+    const response = await todosController.getFiltered('true');
     expect(response.status()).toBe(200);
     
     const data = await response.json();
@@ -70,7 +69,7 @@ test.describe('GET запросы', () => {
   });
 
   test('фильтрация невыполненных задач @GET', async () => {
-    const response = await todoAPI.getFiltered('false');
+    const response = await todosController.getFiltered('false');
     expect(response.status()).toBe(200);
     
     const data = await response.json();
@@ -82,7 +81,7 @@ test.describe('GET запросы', () => {
   });
 
   test('проверка метаданных ответа @GET', async () => {
-    const response = await todoAPI.getAll();
+    const response = await todosController.getAll();
     expect(response.status()).toBe(200);
     
     const contentType = response.headers()['content-type'];
@@ -90,7 +89,7 @@ test.describe('GET запросы', () => {
   });
 
   test('обработка пустого списка задач @GET', async () => {
-    const response = await todoAPI.getAll();
+    const response = await todosController.getAll();
     expect(response.status()).toBe(200);
     
     const data = await response.json();
@@ -98,7 +97,7 @@ test.describe('GET запросы', () => {
   });
 
   test('проверка пагинации @GET', async () => {
-    const response = await todoAPI.request.get(`${todoAPI.baseURL}/todos?page=1&limit=5`, {
+    const response = await todosController.request.get(`${todosController.baseURL}/todos?page=1&limit=5`, {
       headers: {
         'X-Challenger': challengerToken,
       }
@@ -110,7 +109,7 @@ test.describe('GET запросы', () => {
   });
 
   test('валидация структуры объекта задачи @GET', async () => {
-    const response = await todoAPI.getAll();
+    const response = await todosController.getAll();
     const data = await response.json();
     
     if (data.todos.length > 0) {
@@ -127,12 +126,12 @@ test.describe('GET запросы', () => {
   });
 
   test('поиск задачи с минимальным идентификатором @GET', async () => {
-    const response = await todoAPI.getAll();
+    const response = await todosController.getAll();
     const data = await response.json();
     
     if (data.todos.length > 0) {
       const minIdTodo = data.todos.reduce((min, todo) => todo.id < min.id ? todo : min);
-      const responseById = await todoAPI.getById(minIdTodo.id);
+      const responseById = await todosController.getById(minIdTodo.id);
       expect(responseById.status()).toBe(200);
       
       const todoData = await responseById.json();
@@ -141,7 +140,7 @@ test.describe('GET запросы', () => {
   });
 
   test('проверка заголовков ответа @GET', async () => {
-    const response = await todoAPI.getAll();
+    const response = await todosController.getAll();
     const headers = response.headers();
     
     expect(headers['content-type']).toContain('application/json');
@@ -151,7 +150,7 @@ test.describe('GET запросы', () => {
 });
 
 // POST запросы
-test.describe('POST запросы', () => {
+test.describe('POST запросы @API', () => {
   
   test('создание задачи со всеми параметрами @POST', async () => {
     const testTodo = new TodoBuilder()
@@ -160,7 +159,7 @@ test.describe('POST запросы', () => {
       .withDoneStatus(true)
       .build();
 
-    const response = await todoAPI.create(testTodo);
+    const response = await todosController.create(testTodo);
     expect(response.status()).toBe(201);
     
     const createdTodo = await response.json();
@@ -173,7 +172,7 @@ test.describe('POST запросы', () => {
   test('создание задачи с минимальными параметрами @POST', async () => {
     const minimalTodo = { title: 'Тест минимального набора' };
 
-    const response = await todoAPI.create(minimalTodo);
+    const response = await todosController.create(minimalTodo);
     expect(response.status()).toBe(201);
     
     const createdTodo = await response.json();
@@ -184,14 +183,14 @@ test.describe('POST запросы', () => {
   test('валидация пустого заголовка @POST', async () => {
     const invalidTodo = { title: '' };
 
-    const response = await todoAPI.create(invalidTodo);
+    const response = await todosController.create(invalidTodo);
     expect(response.status()).toBe(400);
   });
 
   test('валидация отсутствия заголовка @POST', async () => {
     const invalidTodo = { description: 'Проверка без заголовка' };
 
-    const response = await todoAPI.create(invalidTodo);
+    const response = await todosController.create(invalidTodo);
     expect(response.status()).toBe(400);
   });
 
@@ -201,7 +200,7 @@ test.describe('POST запросы', () => {
       description: 'Описание ><:='
     };
 
-    const response = await todoAPI.create(specialTodo);
+    const response = await todosController.create(specialTodo);
     expect(response.status()).toBe(201);
     
     const createdTodo = await response.json();
@@ -212,7 +211,7 @@ test.describe('POST запросы', () => {
     const longTitle = 'A'.repeat(100);
     const longTodo = { title: longTitle };
 
-    const response = await todoAPI.create(longTodo);
+    const response = await todosController.create(longTodo);
     
     if (response.status() === 201) {
       const createdTodo = await response.json();
@@ -226,8 +225,8 @@ test.describe('POST запросы', () => {
     const todo1 = new TodoBuilder().withTitle('Первая запись').build();
     const todo2 = new TodoBuilder().withTitle('Вторая запись').build();
 
-    const response1 = await todoAPI.create(todo1);
-    const response2 = await todoAPI.create(todo2);
+    const response1 = await todosController.create(todo1);
+    const response2 = await todosController.create(todo2);
     
     expect(response1.status()).toBe(201);
     expect(response2.status()).toBe(201);
@@ -241,7 +240,7 @@ test.describe('POST запросы', () => {
     const maxTitle = '1'.repeat(50);
     const testTodo = { title: maxTitle };
 
-    const response = await todoAPI.create(testTodo);
+    const response = await todosController.create(testTodo);
     expect(response.status()).toBe(201);
     
     const createdTodo = await response.json();
@@ -256,7 +255,7 @@ test.describe('POST запросы', () => {
       description: maxDescription
     };
 
-    const response = await todoAPI.create(testTodo);
+    const response = await todosController.create(testTodo);
     expect(response.status()).toBe(201);
     
     const createdTodo = await response.json();
@@ -269,7 +268,7 @@ test.describe('POST запросы', () => {
       doneStatus: false
     };
 
-    const response = await todoAPI.create(testTodo);
+    const response = await todosController.create(testTodo);
     expect(response.status()).toBe(201);
     
     const createdTodo = await response.json();
@@ -282,7 +281,7 @@ test.describe('POST запросы', () => {
       doneStatus: true
     };
 
-    const response = await todoAPI.create(testTodo);
+    const response = await todosController.create(testTodo);
     expect(response.status()).toBe(201);
     
     const createdTodo = await response.json();
@@ -291,12 +290,12 @@ test.describe('POST запросы', () => {
 });
 
 // PUT запросы
-test.describe('PUT запросы', () => {
+test.describe('PUT запросы @API', () => {
   let existingTodoId;
 
   test.beforeEach(async () => {
     const testTodo = new TodoBuilder().withTitle('Начальная запись').build();
-    const createResponse = await todoAPI.create(testTodo);
+    const createResponse = await todosController.create(testTodo);
     const createdTodo = await createResponse.json();
     existingTodoId = createdTodo.id;
   });
@@ -308,7 +307,7 @@ test.describe('PUT запросы', () => {
       .withDoneStatus(true)
       .build();
 
-    const response = await todoAPI.update(existingTodoId, updatedData);
+    const response = await todosController.update(existingTodoId, updatedData);
     expect(response.status()).toBe(200);
     
     const updatedTodo = await response.json();
@@ -320,7 +319,7 @@ test.describe('PUT запросы', () => {
   test('перезапись данных задачи @PUT', async () => {
     const updateData = { title: 'Только заголовок изменен' };
 
-    const response = await todoAPI.update(existingTodoId, updateData);
+    const response = await todosController.update(existingTodoId, updateData);
     expect(response.status()).toBe(200);
     
     const updatedTodo = await response.json();
@@ -329,7 +328,7 @@ test.describe('PUT запросы', () => {
 
   test('обработка обновления несуществующей задачи @PUT', async () => {
     const updateData = new TodoBuilder().build();
-    const response = await todoAPI.update(999999, updateData);
+    const response = await todosController.update(999999, updateData);
     expect(response.status()).toBe(400);
   });
 
@@ -339,7 +338,7 @@ test.describe('PUT запросы', () => {
       description: 'Обновленное описание'
     };
 
-    const response = await todoAPI.update(existingTodoId, updateData);
+    const response = await todosController.update(existingTodoId, updateData);
     expect(response.status()).toBe(200);
     
     const updatedTodo = await response.json();
@@ -353,7 +352,7 @@ test.describe('PUT запросы', () => {
       doneStatus: true
     };
 
-    const response = await todoAPI.update(existingTodoId, updateData);
+    const response = await todosController.update(existingTodoId, updateData);
     expect(response.status()).toBe(200);
     
     const updatedTodo = await response.json();
@@ -363,49 +362,51 @@ test.describe('PUT запросы', () => {
 });
 
 // DELETE запросы
-test.describe('DELETE запросы', () => {
+test.describe('DELETE запросы @API', () => {
   
   test('удаление задачи @DELETE', async () => {
-    const testTodo = new TodoBuilder().build();
-    const createResponse = await todoAPI.create(testTodo);
+    const testTodo = new TodoBuilder().withTitle('Задача для удаления').build();
+    const createResponse = await todosController.create(testTodo);
     const createdTodo = await createResponse.json();
+    const todoId = createdTodo.id;
 
-    const deleteResponse = await todoAPI.delete(createdTodo.id);
-    expect(deleteResponse.status()).toBe(404);
+    const deleteResponse = await todosController.delete(todoId);
+    expect(deleteResponse.status()).toBe(200);
 
-    const getResponse = await todoAPI.getById(createdTodo.id);
+    const getResponse = await todosController.getById(todoId);
     expect(getResponse.status()).toBe(404);
   });
 
   test('обработка удаления несуществующей задачи @DELETE', async () => {
-    const response = await todoAPI.delete(999999);
+    const response = await todosController.delete(999999);
     expect(response.status()).toBe(404);
   });
 
   test('удаление с последующей проверкой отсутствия в списке @DELETE', async () => {
     const testTodo = new TodoBuilder().withTitle('Задача для удаления').build();
-    const createResponse = await todoAPI.create(testTodo);
+    const createResponse = await todosController.create(testTodo);
     const createdTodo = await createResponse.json();
+    const todoId = createdTodo.id;
 
-    const deleteResponse = await todoAPI.delete(createdTodo.id);
+    const deleteResponse = await todosController.delete(todoId);
     expect(deleteResponse.status()).toBe(200);
 
-    const allResponse = await todoAPI.getAll();
+    const allResponse = await todosController.getAll();
     const allTodos = await allResponse.json();
     
-    const deletedTodoExists = allTodos.todos.some(todo => todo.id === createdTodo.id);
+    const deletedTodoExists = allTodos.todos.some(todo => todo.id === todoId);
     expect(deletedTodoExists).toBe(false);
   });
 });
 
 // Тесты валидации
-test.describe('Тесты валидации', () => {
+test.describe('Тесты валидации @API', () => {
   
   test('отклонение слишком длинного заголовка @POST', async () => {
     const tooLongTitle = 'A'.repeat(51);
     const testTodo = { title: tooLongTitle };
 
-    const response = await todoAPI.create(testTodo);
+    const response = await todosController.create(testTodo);
     expect(response.status()).toBe(400);
   });
 
@@ -415,19 +416,19 @@ test.describe('Тесты валидации', () => {
       doneStatus: 'неверный-булев'
     };
 
-    const response = await todoAPI.create(testTodo);
+    const response = await todosController.create(testTodo);
     expect(response.status()).toBe(400);
   });
 });
 
 // Граничные случаи
-test.describe('Граничные случаи', () => {
+test.describe('Граничные случаи @API', () => {
   
   test('создание задачи с очень коротким заголовком @POST', async () => {
     const shortTitle = '1';
     const testTodo = { title: shortTitle };
 
-    const response = await todoAPI.create(testTodo);
+    const response = await todosController.create(testTodo);
     expect(response.status()).toBe(201);
     
     const createdTodo = await response.json();
@@ -440,7 +441,7 @@ test.describe('Граничные случаи', () => {
       description: ''
     };
 
-    const response = await todoAPI.create(testTodo);
+    const response = await todosController.create(testTodo);
     expect(response.status()).toBe(201);
     
     const createdTodo = await response.json();

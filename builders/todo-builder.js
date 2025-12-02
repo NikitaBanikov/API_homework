@@ -5,7 +5,7 @@ export class TodoBuilder {
 
   reset() {
     this.data = {
-      title: "",
+      title: "Тестовая задача",
       doneStatus: false,
       description: ""
     };

@@ -5,8 +5,13 @@
   "main": "index.js",
   "scripts": {
     "test": "npx playwright test",
-    "testUI": "npx playwright test --ui",
-    "testAPI": "npx playwright test --grep @api"
+    "test:ui": "npx playwright test --ui",
+    "test:api": "npx playwright test --grep @API",
+    "test:get": "npx playwright test --grep @GET",
+    "test:post": "npx playwright test --grep @POST",
+    "test:put": "npx playwright test --grep @PUT", 
+    "test:delete": "npx playwright test --grep @DELETE",
+    "report": "npx playwright show-report"
   },
   "keywords": [],
   "author": "",

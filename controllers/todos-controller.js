@@ -1,4 +1,4 @@
-export class TodoAPI {
+export class TodosController {
   constructor(request, baseURL, token) {
     this.request = request;
     this.baseURL = baseURL;
@@ -12,7 +12,6 @@ export class TodoAPI {
     };
   }
 
-  // GET методы
   async getAll() {
     return await this.request.get(`${this.baseURL}/todos`, {
       headers: this.commonHeaders
@@ -31,7 +30,6 @@ export class TodoAPI {
     });
   }
 
-  // POST методы  
   async create(todoData) {
     return await this.request.post(`${this.baseURL}/todos`, {
       headers: this.jsonHeaders,
@@ -39,7 +37,6 @@ export class TodoAPI {
     });
   }
 
-  // PUT методы
   async update(id, todoData) {
     return await this.request.put(`${this.baseURL}/todos/${id}`, {
       headers: this.jsonHeaders,
@@ -47,7 +44,6 @@ export class TodoAPI {
     });
   }
 
-  // DELETE методы
   async delete(id) {
     return await this.request.delete(`${this.baseURL}/todos/${id}`, {
       headers: this.commonHeaders
